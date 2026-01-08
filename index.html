@@ -1,0 +1,224 @@
+   <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Neon Anime Jump Game</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top, #1a0033, #000);
+      color: #fff;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    h1 {
+      margin-top: 40px;
+      font-size: 42px;
+      color: #ff4fd8;
+      text-shadow: 0 0 10px #ff4fd8, 0 0 20px #7f00ff;
+    }
+
+    button {
+      padding: 14px 30px;
+      font-size: 18px;
+      border: none;
+      border-radius: 30px;
+      background: linear-gradient(45deg, #ff4fd8, #7f00ff);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 0 15px #ff4fd8;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 25px #ff4fd8;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .active {
+      display: block;
+    }
+
+    /* Game area */
+    .game-area {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      margin-top: 20px;
+    }
+
+    .mountain {
+      position: absolute;
+      bottom: 0;
+      width: 180px;
+      height: 140px;
+      background: linear-gradient(#00ffe7, #0066ff);
+      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+      filter: drop-shadow(0 0 12px #00ffe7);
+    }
+
+    .mountain:nth-child(1) { left: 5%; }
+    .mountain:nth-child(2) { left: 30%; }
+    .mountain:nth-child(3) { left: 55%; }
+    .mountain:nth-child(4) { left: 80%; }
+
+    .player {
+      position: absolute;
+      bottom: 130px;
+      left: 8%;
+      font-size: 50px;
+      transition: left 0.7s ease, bottom 0.7s ease;
+      text-shadow: 0 0 10px #fff;
+    }
+
+    .quiz {
+      margin-top: 15px;
+    }
+
+    .score {
+      margin-top: 10px;
+      font-size: 20px;
+      color: #00ffe7;
+      text-shadow: 0 0 10px #00ffe7;
+    }
+  </style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen active">
+  <h1>⚡ NEON JUMP ⚡</h1>
+  <p>Anime‑style quiz jumping game</p>
+  <button onclick="startGame()">▶ Start Game</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="screen">
+  <div class="score">Score: <span id="score">0</span></div>
+
+  <div class="game-area">
+    <div class="mountain"></div>
+    <div class="mountain"></div>
+    <div class="mountain"></div>
+    <div class="mountain"></div>
+    <div id="player" class="player">🧍‍♂️</div>
+  </div>
+
+  <div class="quiz">
+    <h2 id="question">Question</h2>
+    <div id="options"></div>
+  </div>
+</div>
+
+<!-- GAME OVER SCREEN -->
+<div id="endScreen" class="screen">
+  <h1>💥 Game Over 💥</h1>
+  <p>Your Score: <span id="finalScore"></span></p>
+  <button onclick="restartGame()">⟳ Restart</button>
+</div>
+
+<!-- SOUND EFFECTS -->
+<audio id="correctSound" src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.wav"></audio>
+<audio id="wrongSound" src="https://assets.mixkit.co/sfx/preview/mixkit-player-losing-or-failing-2042.wav"></audio>
+
+<script>
+  const startScreen = document.getElementById('startScreen');
+  const gameScreen = document.getElementById('gameScreen');
+  const endScreen = document.getElementById('endScreen');
+
+  const player = document.getElementById('player');
+  const scoreEl = document.getElementById('score');
+  const finalScore = document.getElementById('finalScore');
+  const questionEl = document.getElementById('question');
+  const optionsEl = document.getElementById('options');
+
+  const correctSound = document.getElementById('correctSound');
+  const wrongSound = document.getElementById('wrongSound');
+
+  const positions = ['8%', '33%', '58%', '83%'];
+  let currentMountain = 0;
+  let score = 0;
+  let correctAnswer = 0;
+
+  function startGame() {
+    score = 0;
+    currentMountain = 0;
+    scoreEl.textContent = score;
+    player.style.left = positions[0];
+    player.style.bottom = '130px';
+
+    startScreen.classList.remove('active');
+    endScreen.classList.remove('active');
+    gameScreen.classList.add('active');
+
+    generateQuestion();
+  }
+
+  function generateQuestion() {
+    const num1 = Math.floor(Math.random() * 10) + 1;
+    const num2 = Math.floor(Math.random() * 10) + 1;
+    const ops = ['+', '-', '×'];
+    const op = ops[Math.floor(Math.random() * ops.length)];
+
+    if (op === '+') correctAnswer = num1 + num2;
+    if (op === '-') correctAnswer = num1 - num2;
+    if (op === '×') correctAnswer = num1 * num2;
+
+    questionEl.textContent = `${num1} ${op} ${num2} = ?`;
+
+    const answers = [correctAnswer,
+      correctAnswer + Math.floor(Math.random() * 5) + 1,
+      correctAnswer - Math.floor(Math.random() * 5) - 1
+    ].sort(() => Math.random() - 0.5);
+
+    optionsEl.innerHTML = '';
+    answers.forEach(ans => {
+      const btn = document.createElement('button');
+      btn.textContent = ans;
+      btn.onclick = () => checkAnswer(ans);
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  function checkAnswer(ans) {
+    if (ans === correctAnswer) {
+      correctSound.currentTime = 0;
+      correctSound.play();
+      score++;
+      scoreEl.textContent = score;
+      currentMountain++;
+
+      if (currentMountain >= positions.length) {
+        endGame();
+        return;
+      }
+
+      player.style.left = positions[currentMountain];
+      generateQuestion();
+    } else {
+      wrongSound.currentTime = 0;
+      wrongSound.play();
+      player.style.bottom = '-120px';
+      setTimeout(endGame, 800);
+    }
+  }
+
+  function endGame() {
+    gameScreen.classList.remove('active');
+    endScreen.classList.add('active');
+    finalScore.textContent = score;
+  }
+
+  function restartGame() {
+    startGame();
+  }
+</script>
+
+</body>
+</html>
